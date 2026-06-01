@@ -30,8 +30,9 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
+# env files
 .env*
+!.env.example
 
 # vercel
 .vercel
@@ -40,8 +41,20 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-.vercel
-.env*
+# logs and runtime artifacts
+*.log
+sync-log.txt
+server.log
+live-sync.log
 
-# Database backup (use Git LFS)
-# db-backup.json
+# database backups (never commit)
+db-backup*.json
+**/db-backup-full.json
+
+# local sqlite / dumps
+*.sqlite
+*.sqlite3
+*.db
+
+# legacy one-off scripts in repo root (use scripts/archive + pnpm worker)
+/*.js

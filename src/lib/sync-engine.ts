@@ -27,17 +27,18 @@ export function startEngine() {
   isRunning = true;
   logger.info('Starting continuous Polymarket sync engine...');
 
-  // Main sync loop — every 60 seconds
+  // Main sync loop — every 5 minutes (reduced to avoid rate limits)
   intervalId = setInterval(async () => {
     try {
       const now = Date.now();
-      const discoveryInterval = 5 * 60 * 1000; // 5 minutes
+      const discoveryInterval = 30 * 60 * 1000; // 30 minutes
 
-      // Phase 1: Discover new traders (every 15 min — reduced frequency)
+      // Phase 1: Discover new traders (every 30 min)
       if (now - lastDiscoveryAt > discoveryInterval) {
         logger.info('Engine: Discovering new traders...');
         try {
-          const discovery = await discoverAndImportFast(50); // reduced from 300
+          const discoveryBatch = Number(process.env.SYNC_DISCOVERY_BATCH || 50);
+          const discovery = await discoverAndImportFast(discoveryBatch);
           logger.info(discovery, 'Engine: Discovery complete');
         } catch (e) {
           logger.warn({ e }, 'Engine: Discovery failed');
@@ -45,8 +46,8 @@ export function startEngine() {
         lastDiscoveryAt = now;
       }
 
-      // Phase 2: Sync stale traders (every 60 sec, batch of 3 — reduced to avoid rate limits)
-      const staleThreshold = Date.now() - 30 * 60 * 1000; // 30 min
+      // Phase 2: Sync only 1 stale trader per cycle (very gentle)
+      const staleThreshold = Date.now() - 60 * 60 * 1000; // 1 hour
       const stale = await prisma.polymarketTrader.findMany({
         where: {
           OR: [
@@ -54,24 +55,17 @@ export function startEngine() {
             { totalTrades: 0 },
           ],
         },
-        take: 5,
+        take: Number(process.env.SYNC_TRADERS_PER_CYCLE || 5),
         orderBy: { lastSyncedAt: 'asc' },
       });
 
       if (stale.length > 0) {
-        let synced = 0;
-        for (let i = 0; i < stale.length; i += 1) {
-          const batch = stale.slice(i, i + 1);
-          const results = await Promise.allSettled(
-            batch.map((t) => syncPolymarketTrader(t.proxyWallet, t.categories))
-          );
-          for (const r of results) {
-            if (r.status === 'fulfilled' && r.value) synced++;
-          }
-          // 2 second delay between each sync to avoid rate limiting
-          if (i < stale.length - 1) await new Promise(r => setTimeout(r, 2000));
+        try {
+          await syncPolymarketTrader(stale[0].proxyWallet, stale[0].categories);
+          logger.info({ wallet: stale[0].proxyWallet.slice(0, 12) }, 'Engine: Synced 1 trader');
+        } catch (e) {
+          logger.warn({ e }, 'Engine: Trader sync failed');
         }
-        logger.info({ attempted: stale.length, synced }, 'Engine: Trader sync batch complete');
       }
 
       // Phase 3: Precompute rankings (every 2 min)

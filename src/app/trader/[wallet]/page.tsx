@@ -131,7 +131,7 @@ interface TraderProfile {
     timingEfficiency: number;
     riskAppetite: string;
   };
-  dataSource: 'polymarket_api' | 'mock_deterministic';
+  dataSource: 'polymarket_live' | 'polymarket_api';
   lastUpdated: string;
 }
 
@@ -302,7 +302,6 @@ export default function TraderProfilePageClient() {
   if (trader.maxDrawdown < 12) badges.push({ text: 'Risk Shield', color: 'bg-cyan-500/10 text-cyan-400 border-cyan-500/20' });
   if (trader.roi >= 60) badges.push({ text: 'Extreme ROI', color: 'bg-amber-500/10 text-amber-400 border-amber-500/20' });
   if (trader.consistency >= 75) badges.push({ text: 'Steady Growth', color: 'bg-pink-500/10 text-pink-400 border-pink-500/20' });
-  if (trader.dataSource === 'mock_deterministic') badges.push({ text: 'Mock Oracle Data', color: 'bg-zinc-800 text-zinc-400 border-zinc-700' });
   else badges.push({ text: 'Real API Data', color: 'bg-teal-500/10 text-teal-400 border-teal-500/20' });
 
   // Pagination slice

@@ -14,6 +14,11 @@
  * 10. Signal Generation: 30+ signal types
  */
 
+function finiteMetric(value: number, fallback = 0): number {
+  if (!Number.isFinite(value) || Number.isNaN(value)) return fallback;
+  return value;
+}
+
 export interface AdvancedScores {
   // V3 Smart Score (0-100 composite)
   smartScore: number;
@@ -207,17 +212,17 @@ export function calculateAdvancedScores(trader: any, trades: any[]): AdvancedSco
   };
 
   return {
-    smartScore: Math.round(smartScore * 10) / 10,
-    insiderScore: Math.round(insiderScore * 10) / 10,
+    smartScore: Math.round(finiteMetric(smartScore) * 10) / 10,
+    insiderScore: Math.round(finiteMetric(insiderScore) * 10) / 10,
     whaleTier,
     returnRating,
-    stealthScore: Math.round(stealthScore * 10) / 10,
-    convictionIndex: Math.round(convictionIndex * 10) / 10,
-    sharpeRatio: Math.round(sharpeRatio * 100) / 100,
-    sortinoRatio: Math.round(sortinoRatio * 100) / 100,
-    calmarRatio: Math.round(calmarRatio * 100) / 100,
-    maxDrawdown: Math.round(maxDD * 10000) / 100,
-    kellyCriterion: Math.round(kelly * 1000) / 1000,
+    stealthScore: Math.round(finiteMetric(stealthScore) * 10) / 10,
+    convictionIndex: Math.round(finiteMetric(convictionIndex) * 10) / 10,
+    sharpeRatio: Math.round(finiteMetric(sharpeRatio) * 100) / 100,
+    sortinoRatio: Math.round(finiteMetric(sortinoRatio) * 100) / 100,
+    calmarRatio: Math.round(finiteMetric(calmarRatio) * 100) / 100,
+    maxDrawdown: Math.round(finiteMetric(maxDD) * 10000) / 100,
+    kellyCriterion: Math.round(finiteMetric(kelly) * 1000) / 1000,
     flags,
   };
 }

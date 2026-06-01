@@ -38,9 +38,30 @@ export interface PolymarketTraderBrief {
   lastSyncedAt: string;
 }
 
+export interface LeaderboardV2Scores {
+  predictiveScore: number;
+  alphaScore: number;
+  confidenceScore: number;
+  behaviorScore: number;
+  riskScore: number;
+  masterPMI: number;
+  smartScore: number;
+  insiderScore: number;
+  stealthScore: number;
+  convictionIndex: number;
+  sharpeRatio: number;
+  sortinoRatio: number;
+  calmarRatio: number;
+  maxDrawdown: number;
+  kellyCriterion: number;
+  whaleTier: string;
+  returnRating: string;
+}
+
 export interface LeaderboardEntry {
   rank: number;
   trader: PolymarketTraderBrief;
+  v2?: LeaderboardV2Scores;
 }
 
 export interface LeaderboardPage {
@@ -320,7 +341,8 @@ export async function getLeaderboard(options?: {
   sortBy?:
     | 'edgeScore' | 'trustScore' | 'roi' | 'winRate'
     | 'consistency' | 'totalVolumeUsd' | 'totalTrades'
-    | 'profitFactor' | 'maxDrawdown';
+    | 'profitFactor' | 'maxDrawdown' | 'masterPMI' | 'smartScore'
+    | 'insiderScore' | 'alphaScore' | 'predictiveScore';
 }): Promise<LeaderboardPage> {
   const {
     categories,
@@ -382,10 +404,11 @@ export async function getLeaderboard(options?: {
         behaviorScore: true, riskScore: true, masterPMI: true,
         forecastBrier: true, forecastLogLoss: true, forecastCalibration: true,
         alpha24h: true, alpha7d: true, sectorAlpha: true,
+        // V3 fields (may not exist in DB yet — safe to include)
         smartScore: true, insiderScore: true, stealthScore: true,
         convictionIndex: true, sharpeRatio: true, sortinoRatio: true,
-        calmarRatio: true, maxDrawdown: true, kellyCriterion: true,
-        whaleTier: true, returnRating: true, flags: true,
+        calmarRatio: true, kellyCriterion: true,
+        whaleTier: true, returnRating: true, edgeScore: true,
       },
     }),
   ]);
@@ -444,7 +467,6 @@ export async function getLeaderboard(options?: {
       kellyCriterion: Number(t.kellyCriterion) || 0,
       whaleTier: t.whaleTier || 'PLANKTON',
       returnRating: t.returnRating || 'D',
-      flags: t.flags || {},
     },
   }));
 
@@ -459,8 +481,10 @@ export async function getLeaderboard(options?: {
 }
 
 export async function getIntelligenceStats() {
-  const [traderCount, lastSync] = await Promise.all([
+  const [traderCount, tradeCount, predictionCount, lastSync] = await Promise.all([
     prisma.polymarketTrader.count(),
+    prisma.polymarketTrade.count(),
+    prisma.prediction.count(),
     prisma.polymarketTrader.findFirst({
       orderBy: { lastSyncedAt: 'desc' },
       select: { lastSyncedAt: true },
@@ -469,6 +493,8 @@ export async function getIntelligenceStats() {
 
   return {
     traderCount,
+    tradeCount,
+    predictionCount,
     lastSyncedAt: lastSync?.lastSyncedAt?.toISOString() ?? null,
   };
 }

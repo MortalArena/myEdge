@@ -35,7 +35,12 @@ export async function GET(req: NextRequest) {
       | 'totalVolumeUsd'
       | 'totalTrades'
       | 'profitFactor'
-      | 'maxDrawdown';
+      | 'maxDrawdown'
+      | 'masterPMI'
+      | 'smartScore'
+      | 'insiderScore'
+      | 'alphaScore'
+      | 'predictiveScore';
 
     // Parse multi-categories from comma-separated string
     const parsedCategories = categoriesParam

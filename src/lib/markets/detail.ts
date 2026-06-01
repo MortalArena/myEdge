@@ -1,3 +1,5 @@
+import { extractAgeHours, extractPriceChanges } from '@/lib/markets/price-metrics';
+
 const GAMMA = 'https://gamma-api.polymarket.com';
 const TIMEOUT = 15000;
 
@@ -70,11 +72,8 @@ function formatMarket(m: any): MarketDetail {
     liquidity: Math.round(liq),
     mcap: Math.round(liq * 8 + vol * 0.3),
     txns: Math.max(10, Math.round(vol / 500)),
-    price_change_5m: +(Math.random() * 6 - 3).toFixed(1),
-    price_change_1h: +(Math.random() * 10 - 5).toFixed(1),
-    price_change_6h: +(Math.random() * 20 - 10).toFixed(1),
-    price_change_24h: +(Math.random() * 30 - 15).toFixed(1),
-    age_hours: m.createdAt ? Math.max(0.1, (Date.now() - new Date(m.createdAt).getTime()) / 3600000) : Math.random() * 168,
+    ...extractPriceChanges(m),
+    age_hours: extractAgeHours(m),
     traders: Math.max(5, Math.round(vol / 1500)),
     category: 'general',
     image_url: m.image || m.icon || null,

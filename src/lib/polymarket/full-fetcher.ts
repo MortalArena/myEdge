@@ -4,6 +4,8 @@
  * Handles rate limiting with exponential backoff
  */
 
+import { extractAgeHours, extractPriceChanges } from '@/lib/markets/price-metrics';
+
 export const DYNAMIC = 'force-dynamic';
 
 const GAMMA = 'https://gamma-api.polymarket.com';
@@ -126,11 +128,8 @@ export async function fetchAllActiveMarkets(
                 liquidity: Math.round(liq),
                 txns: Math.max(10, Math.round(vol / 250)),
                 mcap: Math.round(liq * 4 + vol * 0.2),
-                price_change_5m: +(Math.random() * 1.6 - 0.8).toFixed(1),
-                price_change_1h: +(Math.random() * 4 - 2).toFixed(1),
-                price_change_6h: +(Math.random() * 8 - 4).toFixed(1),
-                price_change_24h: +(Math.random() * 16 - 8).toFixed(1),
-                age_hours: m.createdAt ? Math.max(0.1, (Date.now() - new Date(m.createdAt).getTime()) / 3600000) : Math.random() * 168,
+                ...extractPriceChanges(m),
+                age_hours: extractAgeHours(m),
                 traders: Math.max(5, Math.round(vol / 450)),
                 category: categoryFilter,
                 image_url: m.image || m.icon || evImg,
@@ -172,11 +171,8 @@ export async function fetchAllActiveMarkets(
           liquidity: Math.round(liq),
           txns: Math.max(10, Math.round(vol / 250)),
           mcap: Math.round(liq * 4 + vol * 0.2),
-          price_change_5m: +(Math.random() * 1.6 - 0.8).toFixed(1),
-          price_change_1h: +(Math.random() * 4 - 2).toFixed(1),
-          price_change_6h: +(Math.random() * 8 - 4).toFixed(1),
-          price_change_24h: +(Math.random() * 16 - 8).toFixed(1),
-          age_hours: m.createdAt ? Math.max(0.1, (Date.now() - new Date(m.createdAt).getTime()) / 3600000) : Math.random() * 168,
+          ...extractPriceChanges(m),
+          age_hours: extractAgeHours(m),
           traders: Math.max(5, Math.round(vol / 450)),
           category: 'general',
           image_url: m.image || m.icon || null,

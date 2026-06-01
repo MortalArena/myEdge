@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { discoverAllPolymarketTraders, discoverAndImportAll, bulkImportDiscoveredTraders } from '@/lib/polymarket/discovery';
 import { prisma } from '@/lib/db';
 import { logger } from '@/lib/logger';
@@ -6,12 +6,25 @@ import { logger } from '@/lib/logger';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
 
+function isAuthorized(req: NextRequest): boolean {
+  if (process.env.NODE_ENV !== 'production') return true;
+  const authHeader = req.headers.get('authorization');
+  const apiKeyValue = req.headers.get('x-api-key');
+  return (
+    authHeader === `Bearer ${process.env.CRON_SECRET}` ||
+    apiKeyValue === process.env.CRON_SECRET
+  );
+}
+
 /**
  * POST /api/populate
  * Full populate: mass discovery + import (all 11 categories).
- * Run once manually via: curl -X POST http://localhost:3000/api/populate
+ * Requires CRON_SECRET in production.
  */
-export async function POST() {
+export async function POST(req: NextRequest) {
+  if (!isAuthorized(req)) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
   const startTime = Date.now();
   logger.info('Starting full populate...');
 

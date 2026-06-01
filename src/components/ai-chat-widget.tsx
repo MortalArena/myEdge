@@ -57,15 +57,25 @@ const TOOLS = [
 ];
 
 // ── Execute Tool ─────────────────────────────────────────────
+const ALLOWED_TOOL_NAMES = new Set(TOOLS.map((t) => t.name));
+
 async function executeTool(name: string, args: Record<string, any>): Promise<string> {
+  if (!ALLOWED_TOOL_NAMES.has(name)) {
+    return `❌ أداة غير مسموحة: ${name}`;
+  }
+
   try {
     const apiBase = '';
+    const wallet = typeof args.wallet === 'string' ? args.wallet.trim() : '';
+    if (name === 'get_trader_profile' && !/^0x[a-fA-F0-9]{40}$/.test(wallet)) {
+      return '❌ عنوان محفظة غير صالح';
+    }
 
     switch (name) {
       case 'get_trader_profile': {
-        const r = await fetch(`${apiBase}/api/trader/${args.wallet}`);
-        if (!r.ok) return `❌ مش لاقي متداول بالـ wallet: ${args.wallet}`;
-        const d = await res.json();
+        const r = await fetch(`${apiBase}/api/trader/${wallet}`);
+        if (!r.ok) return `❌ مش لاقي متداول بالـ wallet: ${wallet}`;
+        const d = await r.json();
         const t = d.trader;
         return `📊 **${t.displayName || args.wallet.slice(0, 8) + '...'}**
 💰 Volume: $${(t.totalVolumeUsd || 0).toLocaleString()}
@@ -82,7 +92,7 @@ async function executeTool(name: string, args: Record<string, any>): Promise<str
         if (args.category) p.set('category', args.category);
         const r = await fetch(`${apiBase}/api/leaderboard/traders?${p}`);
         if (!r.ok) return '❌ حصل مشكلة في جلب البورد';
-        const d = await res.json();
+        const d = await r.json();
         const entries = d.entries || [];
         if (!entries.length) return 'مفيش نتائج';
         return entries.map((e: any, i: number) => {
@@ -98,7 +108,7 @@ async function executeTool(name: string, args: Record<string, any>): Promise<str
       case 'get_market_detail': {
         const r = await fetch(`${apiBase}/api/markets/live?id=${args.marketId}`);
         if (!r.ok) return '❌ مش لاقي السوق';
-        const d = await res.json();
+        const d = await r.json();
         const m = d.markets?.[0];
         if (!m) return 'مفيش بيانات';
         return `📈 **${m.question}**
@@ -110,7 +120,7 @@ async function executeTool(name: string, args: Record<string, any>): Promise<str
       case 'search_markets': {
         const r = await fetch(`${apiBase}/api/markets/live?search=${encodeURIComponent(args.query)}&limit=${args.limit || 10}`);
         if (!r.ok) return '❌ حصل مشكلة';
-        const d = await res.json();
+        const d = await r.json();
         const markets = d.markets || [];
         if (!markets.length) return 'مفيش نتائج';
         return markets.map((m: any) =>
@@ -121,7 +131,7 @@ async function executeTool(name: string, args: Record<string, any>): Promise<str
       case 'get_portfolio': {
         const r = await fetch(`${apiBase}/api/user/dashboard`);
         if (!r.ok) return '❌ محتاج تسجل دخول';
-        const d = await res.json();
+        const d = await r.json();
         return `📊 **محفظتك**
 🎯 Active Subs: ${d.activeSubscriptions || 0}
 💰 Total Spent: $${(d.totalSpentUsd || 0).toFixed(2)}
@@ -134,7 +144,7 @@ async function executeTool(name: string, args: Record<string, any>): Promise<str
         if (args.category) p.set('cat', args.category);
         const r = await fetch(`${apiBase}/api/markets/live?${p}`);
         if (!r.ok) return '❌ حصل مشكلة';
-        const d = await res.json();
+        const d = await r.json();
         const ops = (d.markets || []).slice(0, 5);
         if (!ops.length) return 'مفيش فرص دلوقتي';
         return ops.map((m: any) =>

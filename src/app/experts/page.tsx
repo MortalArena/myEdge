@@ -30,7 +30,8 @@ export default async function ExpertsPage() {
         <div>
           <h1 className="mb-2 text-2xl font-bold text-[var(--text-primary)]">Experts & Intelligence</h1>
           <p className="text-sm text-[var(--text-secondary)]">
-            {stats.traderCount.toLocaleString()} Polymarket wallets indexed with verified trust scores — updated every 60 seconds.
+            {stats.traderCount.toLocaleString()} traders · {(stats as { tradeCount?: number }).tradeCount?.toLocaleString() ?? '0'} trades ·{' '}
+            {(stats as { predictionCount?: number }).predictionCount?.toLocaleString() ?? '0'} predictions — live Polymarket + multi-platform markets.
           </p>
         </div>
         <Link

@@ -464,7 +464,7 @@ export function LeaderboardClient() {
         <div className="rounded border border-dashed border-zinc-800 bg-zinc-950/40 py-20 text-center">
           <h2 className="text-[11px] font-black text-white uppercase tracking-wider">Empty Signal Matrix</h2>
           <p className="mx-auto mt-1 max-w-md text-[10px] text-zinc-500 leading-normal">
-            No traders match the selected filtering query in this radar window. Populate mock logs via the Admin panel to stream entries.
+            No traders match the selected filters. Run the sync worker to populate live Polymarket data.
           </p>
         </div>
       )}

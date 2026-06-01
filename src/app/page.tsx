@@ -119,10 +119,12 @@ export default function HomePage() {
               {[
                 { label: 'Dashboard', href: '/dashboard' },
                 { label: 'Markets', href: '/' },
+                { label: 'Experts', href: '/experts' },
                 { label: 'Leaderboard', href: '/leaderboard' },
+                { label: 'Arbitrage', href: '/arbitrage' },
                 { label: 'Groups', href: '/groups' },
                 { label: 'Bots', href: '/bots' },
-                { label: 'Learn', href: '/learn' },
+                { label: 'Pricing', href: '/pricing' },
               ].map((s) => (
                 <Link key={s.href} href={s.href} className="rounded px-2 py-1 text-[11px] font-bold text-zinc-400 hover:bg-[#111827] hover:text-white transition-colors">
                   {s.label}

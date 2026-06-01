@@ -240,9 +240,17 @@ function getUserFeed(userId: string): string {
 export async function telegramWebhookHandler(req: Request) {
   const bot = createBot();
   if (!bot) return new Response('Bot not configured', { status: 503 });
-  
-  // In production, use webhookCallback
-  // For development, use polling
+
+  const secret = process.env.TELEGRAM_WEBHOOK_SECRET;
+  if (secret) {
+    const headerSecret =
+      req.headers.get('x-telegram-bot-api-secret-token') ||
+      req.headers.get('X-Telegram-Bot-Api-Secret-Token');
+    if (!headerSecret || headerSecret !== secret) {
+      return new Response('Forbidden', { status: 403 });
+    }
+  }
+
   return webhookCallback(bot, 'next-js')(req);
 }
 

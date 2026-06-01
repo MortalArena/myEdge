@@ -118,9 +118,9 @@ export default function CommandCenterPage() {
 
       if (feedRes?.ok) {
         const feedData = await feedRes.json();
-        setFeed(feedData.items || generateMockFeed());
+        setFeed(feedData.items || []);
       } else {
-        setFeed(generateMockFeed());
+        setFeed([]);
       }
 
       if (marketsRes?.ok) {
@@ -133,13 +133,13 @@ export default function CommandCenterPage() {
           volume24h: m.volume_24h,
           liquidity: m.liquidity,
           priceChange24h: m.price_change_24h,
-          whaleActivity: Math.round(Math.random() * 100),
-          topTraderEdge: Math.round(40 + Math.random() * 50),
+          whaleActivity: Number(m.whale_activity ?? m.whaleActivity ?? 0),
+          topTraderEdge: Number(m.top_trader_edge ?? m.topTraderEdge ?? 0),
           category: m.category || 'general',
         }));
         setOpportunities(ops);
       } else {
-        setOpportunities(generateMockOpportunities());
+        setOpportunities([]);
       }
 
       // Default alerts
@@ -530,56 +530,4 @@ export default function CommandCenterPage() {
       <AIChatWidget />
     </div>
   );
-}
-
-// ── Mock Data Generators ────────────────────────────────────
-function generateMockFeed(): FeedItem[] {
-  const actions = [
-    { action: 'Bought Trump YES', market: 'Will Trump win 2024 election?', category: 'politics' },
-    { action: 'Sold Iran Deal NO', market: 'Will Iran nuclear deal pass?', category: 'politics' },
-    { action: 'Bought BTC > $100K', market: 'Will Bitcoin hit $100K by December?', category: 'crypto' },
-    { action: 'Exited ETH Merge', market: 'Will Ethereum merge succeed?', category: 'crypto' },
-    { action: 'Bought Chiefs Super Bowl', market: 'Chiefs to win Super Bowl?', category: 'sports' },
-    { action: 'Bought Recession NO', market: 'Will US enter recession in 2024?', category: 'economics' },
-  ];
-  const types: FeedItem['type'][] = ['trade', 'whale', 'prediction', 'signal'];
-
-  return Array.from({ length: 20 }, (_, i) => {
-    const a = actions[i % actions.length];
-    const type = types[i % types.length];
-    return {
-      id: `feed-${i}`,
-      type,
-      action: a.action,
-      market: a.market,
-      category: a.category,
-      size: type === 'whale' ? 10000 + Math.random() * 90000 : 1000 + Math.random() * 9000,
-      change: +(Math.random() * 30 - 15).toFixed(1),
-      alphaScore: Math.round(40 + Math.random() * 55),
-      pmiScore: Math.round(30 + Math.random() * 65),
-      timestamp: Date.now() - Math.random() * 3600000 * 24,
-    };
-  }).sort((a, b) => b.timestamp - a.timestamp);
-}
-
-function generateMockOpportunities(): MarketOpportunity[] {
-  const qs = [
-    { q: 'Will Trump win the 2024 US presidential election?', cat: 'politics' },
-    { q: 'Will Bitcoin exceed $100,000 by December 31, 2024?', cat: 'crypto' },
-    { q: 'Will the US enter a recession in 2024?', cat: 'economics' },
-    { q: 'Will Ethereum 2.0 launch by Q4 2024?', cat: 'crypto' },
-    { q: 'Will the Chiefs win Super Bowl LIX?', cat: 'sports' },
-  ];
-  return qs.map((m, i) => ({
-    id: `opp-${i}`,
-    question: m.q,
-    yesPrice: 30 + Math.round(Math.random() * 50),
-    noPrice: 10 + Math.round(Math.random() * 40),
-    volume24h: Math.round(50000 + Math.random() * 500000),
-    liquidity: Math.round(100000 + Math.random() * 900000),
-    priceChange24h: +(Math.random() * 20 - 10).toFixed(1),
-    whaleActivity: Math.round(20 + Math.random() * 80),
-    topTraderEdge: Math.round(40 + Math.random() * 50),
-    category: m.cat,
-  }));
 }

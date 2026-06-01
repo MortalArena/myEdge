@@ -428,6 +428,18 @@ model PolymarketTrader {
   alpha7d             Decimal  @default(0)
   sectorAlpha         Decimal  @default(0)
 
+  // V3 Advanced Scores (from competitor analysis)
+  smartScore          Decimal  @default(0)
+  insiderScore        Decimal  @default(0)
+  stealthScore        Decimal  @default(0)
+  convictionIndex     Decimal  @default(0)
+  sharpeRatio         Decimal  @default(0)
+  sortinoRatio        Decimal  @default(0)
+  calmarRatio         Decimal  @default(0)
+  kellyCriterion      Decimal  @default(0)
+  whaleTier           String   @default("PLANKTON")
+  returnRating        String   @default("D")
+
   totalTrades    Int      @default(0)
   activityDays   Int      @default(0)
   categories     String[] @default([])
@@ -491,6 +503,7 @@ model PolymarketTrade {
   @@index([traderId, timestamp])
   @@index([marketId])
   @@index([category])
+  @@index([timestamp])
 }
 
 /// Open/closed positions snapshot

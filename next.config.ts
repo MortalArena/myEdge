@@ -9,7 +9,13 @@ const nextConfig: NextConfig = {
     ],
   },
   typescript: {
-    ignoreBuildErrors: true,
+    ignoreBuildErrors: false,
+  },
+  serverExternalPackages: ['better-sqlite3', 'ioredis', 'bullmq'],
+  turbopack: {
+    watchOptions: {
+      ignored: ['**/scripts/**', '**/*.log', '**/db-backup*.json'],
+    },
   },
 };
 

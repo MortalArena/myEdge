@@ -357,54 +357,15 @@ export default function MarketPage({ params }: { params: Promise<{ id: string }>
     fetchT().then(() => setLoading(false));
   }, [id, fetchM, fetchT]);
 
-  // Simulated high-frequency price stream updates
+  // Live refresh from Polymarket APIs (no simulated trades or prices)
   useEffect(() => {
-    if (!auto || !market) return;
+    if (!auto || !id) return;
     const i = setInterval(() => {
-      // Trigger price fluctuations
-      const isUp = Math.random() > 0.45;
-      const delta = isUp ? 1 : -1;
-      setMarket((prev) => {
-        if (!prev) return null;
-        const newYes = Math.max(5, Math.min(95, prev.yes_price + delta));
-        const newNo = 100 - newYes;
-        const priceChangeDelta = isUp ? 0.2 : -0.2;
-
-        return {
-          ...prev,
-          yes_price: newYes,
-          no_price: newNo,
-          price_change_1h: +(prev.price_change_1h + priceChangeDelta).toFixed(2),
-        };
-      });
-
-      // Inject a simulated trade into transactions
-      const randVal = Math.floor(Math.random() * 2500) + 10;
-      const sharesVal = Math.round(randVal / ((isUp ? market.yes_price : market.no_price) / 100));
-      const simulatedTrade: Trade = {
-        id: `sim-t-${Math.random().toString(36).substr(2, 9)}`,
-        wallet: `0x${Math.random().toString(16).substr(2, 8)}...${Math.random().toString(16).substr(2, 4)}`,
-        side: Math.random() > 0.5 ? 'BUY' : 'SELL',
-        outcome: isUp ? 'YES' : 'NO',
-        price: (isUp ? market.yes_price : market.no_price) / 100,
-        size: sharesVal,
-        total_value: randVal,
-        timestamp: Math.floor(Date.now() / 1000),
-        time_ago: 'now',
-      };
-
-      setTrades((prev) => [simulatedTrade, ...prev].slice(0, 100));
-      setFlash((prev) => {
-        const next = new Set(prev);
-        next.add(simulatedTrade.id);
-        return next;
-      });
-      setTimeout(() => setFlash(new Set()), 350);
-
-    }, 3800);
-
+      fetchM();
+      fetchT();
+    }, 15_000);
     return () => clearInterval(i);
-  }, [auto, market]);
+  }, [auto, id, fetchM, fetchT]);
 
   // Construct charts data from trades
   useEffect(() => {
@@ -416,7 +377,7 @@ export default function MarketPage({ params }: { params: Promise<{ id: string }>
       const st = trades.filter((t) => t.timestamp >= s && t.timestamp < s + 3600);
       const yp = st.filter((t) => t.outcome === 'YES').map((t) => t.price);
       const avg = yp.length > 0 ? yp.reduce((a, b) => a + b, 0) / yp.length : market.yes_price / 100;
-      const vol = st.reduce((sum, t) => sum + t.total_value, 0) || Math.floor(Math.random() * 5000) + 1500;
+      const vol = st.reduce((sum, t) => sum + t.total_value, 0);
 
       pts.push({
         time: s,
@@ -428,48 +389,40 @@ export default function MarketPage({ params }: { params: Promise<{ id: string }>
     setChart(pts);
   }, [market, trades]);
 
-  // Simulate limit Order Book data
+  // Order book derived from recent real trades only (Polymarket does not expose CLOB depth here)
   useEffect(() => {
-    if (!market) return;
+    if (!market || trades.length === 0) {
+      setOrderBook({ bids: [], asks: [] });
+      return;
+    }
+
     const targetPrice = contractSide === 'YES' ? market.yes_price : market.no_price;
+    const relevant = trades.filter((t) => (t.outcome === 'YES') === (contractSide === 'YES'));
+    const bids: OrderBookLevel[] = [];
+    const asks: OrderBookLevel[] = [];
+    let runningBidTotal = 0;
+    let runningAskTotal = 0;
 
-    const generateOrderBook = () => {
-      const bids: OrderBookLevel[] = [];
-      const asks: OrderBookLevel[] = [];
+    const byPrice = new Map<number, number>();
+    for (const t of relevant.slice(0, 40)) {
+      const priceCents = Math.round(t.price * 100);
+      byPrice.set(priceCents, (byPrice.get(priceCents) || 0) + t.size);
+    }
 
-      let runningBidTotal = 0;
-      let runningAskTotal = 0;
-
-      // Generates 4 levels of depth
-      for (let i = 1; i <= 4; i++) {
-        const bidPrice = targetPrice - i;
-        const askPrice = targetPrice + i;
-        if (bidPrice > 0) {
-          const bidSize = Math.floor(Math.random() * 15000) + 4000 / i;
-          runningBidTotal += bidSize;
-          bids.push({ price: bidPrice, size: Math.round(bidSize), total: Math.round(runningBidTotal) });
-        }
-        if (askPrice < 100) {
-          const askSize = Math.floor(Math.random() * 15000) + 4000 / i;
-          runningAskTotal += askSize;
-          asks.push({ price: askPrice, size: Math.round(askSize), total: Math.round(runningAskTotal) });
-        }
+    const sortedPrices = [...byPrice.keys()].sort((a, b) => a - b);
+    for (const price of sortedPrices) {
+      const size = byPrice.get(price) || 0;
+      if (price <= targetPrice) {
+        runningBidTotal += size;
+        bids.push({ price, size: Math.round(size), total: Math.round(runningBidTotal) });
+      } else {
+        runningAskTotal += size;
+        asks.push({ price, size: Math.round(size), total: Math.round(runningAskTotal) });
       }
+    }
 
-      setOrderBook({ bids, asks });
-    };
-
-    generateOrderBook();
-
-    const interval = setInterval(() => {
-      // Simulate live order book updates and flicker
-      setFlashOrderBook(true);
-      generateOrderBook();
-      setTimeout(() => setFlashOrderBook(false), 250);
-    }, 2400);
-
-    return () => clearInterval(interval);
-  }, [market, contractSide]);
+    setOrderBook({ bids: bids.slice(-4), asks: asks.slice(0, 4) });
+  }, [market, contractSide, trades]);
 
   if (loading || !market) {
     return (
