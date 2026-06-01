@@ -1,7 +1,7 @@
 import { POLYMARKET as POLYMARKET_SITE } from '@/lib/polymarket/config';
 import { getTradesForUser, getClosedPositionsForUser } from '@/lib/polymarket/data';
 import { resolvePolymarketProfile } from '@/lib/polymarket/profiles';
-import { tradesFromPolymarket } from '@/lib/polymarket/trade-metrics';
+import { tradesFromPolymarketFixed } from '@/lib/polymarket/trade-metrics-fixed';
 import { calculateTrustScore } from '@/lib/analytics/trustscore';
 import { calculateEdgeScore } from '@/lib/intelligence/edge-score';
 import { buildMonthlyReturns } from '@/lib/analytics/trades-from-txs';
@@ -107,7 +107,7 @@ export async function syncPolymarketTrader(
 
     if (!allTrades.length && !closed.length) return null;
 
-    const { tradeRecords, totalVolumeUsd, avgTradeSize, timingScore } = tradesFromPolymarket(
+    const { tradeRecords, totalVolumeUsd, avgTradeSize, timingScore } = tradesFromPolymarketFixed(
       allTrades,
       closed
     );
